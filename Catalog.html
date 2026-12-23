@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibraScan — BCA Library Pro</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { margin: 0; background: #f1f5f9; color: #0f172a; }
+        header { background: #0f172a; color: #fff; padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        header h1 { margin: 0; font-size: 22px; font-weight: 700; }
+        .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+
+        /* डॅशबोर्ड समरी */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); text-align: center; }
+        .stat-card h4 { margin: 0; font-size: 13px; color: #64748b; text-transform: uppercase; }
+        .stat-card p { margin: 8px 0 0; font-size: 26px; font-weight: bold; color: #0f172a; }
+
+        /* विभाग कार्डे */
+        .section-box { background: #fff; padding: 22px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        .section-box h3 { margin: 0 0 14px; font-size: 18px; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+
+        /* फॉर्म */
+        .form-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+        .form-grid input, .form-grid select { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; flex: 1; min-width: 180px; }
+        .form-grid input:focus, .form-grid select:focus { outline: none; border-color: #2563eb; ring: 2px solid #93c5fd; }
+        .btn-add { background: #0d9488; color: white; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; transition: background 0.2s; }
+        .btn-add:hover { background: #0f766e; }
+
+        /* कंट्रोल बार */
+        .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+        .controls input, .controls select { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; flex: 1; min-width: 160px; }
+        .btn-reset { background: #64748b; color: white; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; }
+
+        /* बुक ग्रिड */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; margin-bottom: 30px; }
+        .card { background: #ffffff; border-radius: 10px; padding: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; border: 1px solid #f1f5f9; }
+        .card h4 { margin: 0 0 8px; font-size: 17px; }
+        .meta { font-size: 13px; color: #475569; margin: 3px 0; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: bold; margin-bottom: 10px; }
+        .available { background: #dcfce7; color: #166534; }
+        .out-of-stock { background: #fee2e2; color: #991b1b; }
+        
+        .borrower-input { width: 100%; padding: 8px; margin: 12px 0 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+        .btn-issue { width: 100%; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; margin-top: 6px; }
+        .btn-issue:disabled { background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+        .btn-return { width: 100%; padding: 10px; background: #0d9488; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; margin-top: 10px; }
+
+        .issued-details { background: #fff1f2; border-left: 4px solid #f43f5e; padding: 10px; border-radius: 4px; font-size: 12px; color: #881337; margin: 8px 0; }
+
+        /* टेबल */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; background: #ffffff; border-radius: 8px; overflow: hidden; }
+        th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #f1f5f9; }
+        th { background: #f8fafc; font-weight: 600; color: #475569; text-transform: uppercase; font-size: 11px; }
+        td strong { color: #0f172a; }
+        .empty-msg { text-align: center; color: #94a3b8; padding: 40px 0; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>LibraScan — BCA Library System</h1>
+</header>
+
+<div class="container">
+    <!-- समरी कार्ड्स -->
+    <div class="stats-grid">
+        <div class="stat-card"><h4>एकूण पुस्तके</h4><p id="stat-total">0</p></div>
+        <div class="stat-card"><h4>उपलब्ध (Available)</h4><p id="stat-avail">0</p></div>
+        <div class="stat-card"><h4>आउट ऑफ स्टॉक</h4><p id="stat-out">0</p></div>
+        <div class="stat-card"><h4>जारी (Issued)</h4><p id="stat-issued">0</p></div>
+    </div>
+
+    <!-- नवीन पुस्तक जोडण्याचा फॉर्म -->
+    <div class="section-box">
+        <h3>+ नवीन पुस्तक जोडा</h3>
+        <form class="form-grid" id="addBookForm">
+            <input type="text" id="newTitle" placeholder="पुस्तकाचे नाव" required>
+            <input type="text" id="newAuthor" placeholder="लेखक (Author)" required>
+            <input type="text" id="newCode" placeholder="QR/Barcode कोड" required>
+            <select id="newSemester">
+                <option value="Sem 1">Semester 1</option>
+                <option value="Sem 2">Semester 2</option>
+                <option value="Sem 3">Semester 3</option>
+                <option value="Sem 4">Semester 4</option>
+                <option value="Sem 5">Semester 5</option>
+                <option value="Sem 6">Semester 6</option>
+            </select>
+            <button type="submit" class="btn-add">Add Book</button>
+        </form>
+    </div>
+
+    <!-- फिल्टर बार -->
+    <div class="controls">
+        <input type="text" id="searchInput" placeholder="नाव, लेखक किंवा कोड शोधा...">
+        <select id="semFilter">
+            <option value="all">सर्व सेमिस्टर</option>
+            <option value="Sem 1">Semester 1</option>
+            <option value="Sem 2">Semester 2</option>
+            <option value="Sem 3">Semester 3</option>
+            <option value="Sem 4">Semester 4</option>
+            <option value="Sem 5">Semester 5</option>
+            <option value="Sem 6">Semester 6</option>
+        </select>
+        <select id="statusFilter">
+            <option value="all">सर्व स्थिती (Status)</option>
+            <option value="available">Available (उपलब्ध)</option>
+            <option value="out">Out of Stock (संपलेले)</option>
+        </select>
+        <button class="btn-reset" id="resetBtn">Reset</button>
+    </div>
+
+    <!-- कॅटलॉग ग्रिड -->
+    <div class="grid" id="catalogGrid"></div>
+
+    <!-- इशूड बुक्स ट्रॅकिंग चार्ट -->
+    <div class="section-box">
+        <h3>📚 जारी केलेली पुस्तके (Issued Books Tracking Log)</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>पुस्तक</th>
+                        <th>कोड</th>
+                        <th>विद्यार्थी (Borrower)</th>
+                        <th>देऊन गेल्याची तारीख व वेळ</th>
+                        <th>परत करण्याची तारीख (Due Date)</th>
+                    </tr>
+                </thead>
+                <tbody id="logTable">
+                    <tr><td colspan="5" class="empty-msg">कोणताही व्यवहार रेकॉर्ड नाही.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const defaultBooks = [
+        { id: 1, title: "C Programming", author: "E. Balagurusamy", code: "BCA-101", sem: "Sem 1", available: true, borrower: "", issueDate: "", dueDate: "" },
+        { id: 2, title: "Database Systems", author: "Navathe", code: "BCA-301", sem: "Sem 3", available: false, borrower: "राहुल पाटील", issueDate: "20-12-2026 10:30 AM", dueDate: "27-12-2026" },
+        { id: 3, title: "Java Programming", author: "Herbert Schildt", code: "BCA-401", sem: "Sem 4", available: true, borrower: "", issueDate: "", dueDate: "" },
+        { id: 4, title: "Web Technologies", author: "Uttam Roy", code: "BCA-501", sem: "Sem 5", available: true, borrower: "", issueDate: "", dueDate: "" },
+        { id: 5, title: "Software Engineering", author: "Pressman", code: "BCA-601", sem: "Sem 6", available: false, borrower: "प्रिया शर्मा", issueDate: "22-12-2026 02:15 PM", dueDate: "29-12-2026" }
+    ];
+
+    let books = JSON.parse(localStorage.getItem("pro_books")) || structuredClone(defaultBooks);
+    let logs = JSON.parse(localStorage.getItem("pro_logs")) || [
+        { title: "Database Systems", code: "BCA-301", borrower: "राहुल पाटील", issueDate: "20-12-2026 10:30 AM", dueDate: "27-12-2026" },
+        { title: "Software Engineering", code: "BCA-601", borrower: "प्रिया शर्मा", issueDate: "22-12-2026 02:15 PM", dueDate: "29-12-2026" }
+    ];
+
+    function saveData() {
+        localStorage.setItem("pro_books", JSON.stringify(books));
+        localStorage.setItem("pro_logs", JSON.stringify(logs));
+    }
+
+    function updateStats() {
+        document.getElementById("stat-total").innerText = books.length;
+        document.getElementById("stat-avail").innerText = books.filter(b => b.available).length;
+        document.getElementById("stat-out").innerText = books.filter(b => !b.available).length;
+        document.getElementById("stat-issued").innerText = books.filter(b => !b.available).length;
+    }
+
+    function render() {
+        const query = document.getElementById("searchInput").value.toLowerCase();
+        const sem = document.getElementById("semFilter").value;
+        const status = document.getElementById("statusFilter").value;
+
+        // फिल्टर
+        const filtered = books.filter(b => {
+            const matchText = b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query) || b.code.toLowerCase().includes(query);
+            const matchSem = sem === "all" || b.sem === sem;
+            const matchStatus = status === "all" || (status === "available" && b.available) || (status === "out" && !b.available);
+            return matchText && matchSem && matchStatus;
+        });
+
+        // कार्डे रेंडर
+        const grid = document.getElementById("catalogGrid");
+        if (filtered.length === 0) {
+            grid.innerHTML = `<div class="empty-msg" style="grid-column: 1/-1;">कोणतेही पुस्तक सापडले नाही.</div>`;
+        } else {
+            grid.innerHTML = filtered.map(b => `
+                <div class="card">
+                    <div>
+                        <span class="badge ${b.available ? 'available' : 'out-of-stock'}">
+                            ${b.available ? 'Available' : 'Out of Stock'}
+                        </span>
+                        <h4>${b.title}</h4>
+                        <div class="meta">लेखक: <strong>${b.author}</strong></div>
+                        <div class="meta">कोड: ${b.code} | ${b.sem}</div>
+                    </div>
+
+                    <div>
+                        ${b.available ? `
+                            <input type="text" id="borrower-${b.id}" class="borrower-input" placeholder="विद्यार्थ्याचे नाव टाका...">
+                            <button class="btn-issue" onclick="issueBook(${b.id})">Issue Book</button>
+                        ` : `
+                            <div class="issued-details">
+                                <div>दिले आहे: <strong>${b.borrower}</strong></div>
+                                <div>वेळ: ${b.issueDate}</div>
+                                <div style="color: #dc2626; font-weight: bold; margin-top: 2px;">परत तारीख: ${b.dueDate}</div>
+                            </div>
+                            <button class="btn-return" onclick="returnBook(${b.id})">Return Book</button>
+                        `}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // टेबल रेंडर
+        const logTable = document.getElementById("logTable");
+        if (logs.length === 0) {
+            logTable.innerHTML = `<tr><td colspan="5" class="empty-msg">कोणताही रेकॉर्ड नाही.</td></tr>`;
+        } else {
+            logTable.innerHTML = logs.map(l => `
+                <tr>
+                    <td><strong>${l.title}</strong></td>
+                    <td><code>${l.code}</code></td>
+                    <td>${l.borrower}</td>
+                    <td>${l.issueDate}</td>
+                    <td><strong style="color: #dc2626;">${l.dueDate}</strong></td>
+                </tr>
+            `).join("");
+        }
+
+        updateStats();
+    }
+
+    // नवीन पुस्तक जोडणे
+    document.getElementById("addBookForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const newBook = {
+            id: Date.now(),
+            title: document.getElementById("newTitle").value,
+            author: document.getElementById("newAuthor").value,
+            code: document.getElementById("newCode").value,
+            sem: document.getElementById("newSemester").value,
+            available: true,
+            borrower: "",
+            issueDate: "",
+            dueDate: ""
+        };
+        books.push(newBook);
+        saveData();
+        render();
+        document.getElementById("addBookForm").reset();
+    });
+
+    window.issueBook = function(id) {
+        const book = books.find(b => b.id === id);
+        const borrowerInput = document.getElementById(`borrower-${id}`);
+        const borrower = borrowerInput ? borrowerInput.value.trim() : "विद्यार्थी";
+        
+        if (book && book.available) {
+            book.available = false;
+            book.borrower = borrow || "अज्ञात";
+            
+            // तारीख व वेळ (Issue Date & Time)
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('hi-IN') + ' ' + now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
+            
+            // 7 दिवसांची ड्यू तारीख (Due date)
+            const dueDateObj = new Date();
+            dueDateObj.setDate(now.getDate() + 7);
+            const dueStr = dueDateObj.toLocaleDateString('hi-IN');
+
+            book.issueDate = dateStr;
+            book.dueDate = dueStr;
+
+            logs.unshift({
+                title: book.title, 
+                code: book.code, 
+                borrower: book.borrower, 
+                issueDate: dateStr,
+                dueDate: dueStr
+            });
+            
+            saveData();
+            render();
+        }
+    };
+
+    window.returnBook = function(id) {
+        const book = books.find(b => b.id === id);
+        if (book && !book.available) {
+            book.available = true;
+            book.borrower = "";
+            book.issueDate = "";
+            book.dueDate = "";
+            saveData();
+            render();
+        }
+    };
+
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("semFilter").addEventListener("change", render);
+    document.getElementById("statusFilter").addEventListener("change", render);
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+        document.getElementById("searchInput").value = "";
+        document.getElementById("semFilter").value = "all";
+        document.getElementById("statusFilter").value = "all";
+        books = structuredClone(defaultBooks);
+        logs = [
+            { title: "Database Systems", code: "BCA-301", borrower: "राहुल पाटील", issueDate: "20-12-2026 10:30 AM", dueDate: "27-12-2026" },
+            { title: "Software Engineering", code: "BCA-601", borrower: "प्रिया शर्मा", issueDate: "22-12-2026 02:15 PM", dueDate: "29-12-2026" }
+        ];
+        saveData();
+        render();
+    });
+
+    render();
+</script>
+
+</body>
+</html>
